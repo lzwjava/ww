@@ -41,23 +41,48 @@ def content_hash(text: str) -> str:
 
 
 def _get_clipboard() -> str:
-    """Read clipboard content. Works on macOS and Linux."""
+    """Read clipboard content. Works on macOS, X11 and Wayland.
+
+    Tries, in order: wl-paste (Wayland), xclip/xsel (X11), pyperclip
+    (which itself shells out to one of the native tools).
+    """
+    import shutil
+    import subprocess
+
     if sys.platform == "darwin":
-        import subprocess
-
-        return subprocess.check_output(["pbpaste"], text=True).strip()
+        candidates: list[list[str]] = [["pbpaste"]]
     else:
+        candidates = []
+        if shutil.which("wl-paste"):
+            candidates.append(["wl-paste", "--no-newline"])
+        if shutil.which("xclip"):
+            candidates.append(["xclip", "-selection", "clipboard", "-o"])
+        if shutil.which("xsel"):
+            candidates.append(["xsel", "--clipboard", "--output"])
+
+    for cmd in candidates:
         try:
-            import pyperclip
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"[warn] {' '.join(cmd)} failed: {e}")
+            continue
+        if out.returncode == 0:
+            return out.stdout.strip()
+        print(f"[warn] {' '.join(cmd)} failed: {out.stderr.strip()}")
 
-            return pyperclip.paste().strip()
-        except Exception:
-            # fallback: try xclip
-            import subprocess
+    # Last resort: pyperclip (uses whichever native tool it can find)
+    try:
+        import pyperclip
 
-            return subprocess.check_output(
-                ["xclip", "-selection", "clipboard", "-o"], text=True
-            ).strip()
+        return pyperclip.paste().strip()
+    except Exception as e:  # pyperclip raises PyperclipException on missing tool
+        raise RuntimeError(
+            "Cannot read clipboard: no clipboard tool found. "
+            f"Pyperclip error: {e}\n"
+            "Install one of the following and retry:\n"
+            "  sudo apt install wl-clipboard     # Wayland\n"
+            "  sudo apt install xclip            # X11"
+        )
 
 
 def _enqueue(text: str, entry_type: str = "note", **extra) -> Optional[str]:
