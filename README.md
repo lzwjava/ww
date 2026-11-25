@@ -30,7 +30,24 @@ Requires a `.env` file with `OPENROUTER_API_KEY` (and `MODEL`, `VISION_MODEL`) f
 ww <group> [command] [options]
 ```
 
-Run `ww help` for the full command list, or `ww help <file_path>` for LLM-powered help about a specific module.
+Run `ww --help` for the command index grouped by task, `ww help --all` for detailed usage, or `ww help <file_path>` for LLM-powered help about a specific module.
+
+### System tools
+
+Run `ww system` to browse local commands and platform groups. Use `ww system info`
+for a quick host, OS, and architecture summary on Linux, macOS, or Windows.
+`ww system screenshot` and `ww system terminal` select the Linux or macOS tool
+for the current machine.
+
+| Command | Tools |
+|---------|-------|
+| `ww system linux --help` | Linux diagnostics, setup, desktop tools, and screenshots |
+| `ww system macos --help` | macOS diagnostics, desktop tools, screenshots, and alarms |
+| `ww system windows --help` | Process termination by port or pattern using the Windows backend on Windows |
+| `ww system shared --help` | Cross-platform process tools, public IP lookup, and speed tests |
+
+For example, use `ww system linux disk` or `ww system shared kill-port --help`.
+Existing paths such as `ww linux disk` and `ww proc kill-port` also work.
 
 ## Command Groups
 

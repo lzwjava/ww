@@ -46,6 +46,16 @@ def _crop_quadrant(img: Image.Image, area: int) -> Image.Image:
 
 
 def main():
+    if any(arg in ("-h", "--help") for arg in sys.argv[1:]):
+        print("Usage: ww system linux screenshot [--no-save] [--area 1-4]")
+        print("  -n, --no-save    Copy to the clipboard without saving a file")
+        print("  -a, --area N     Crop to quadrant 1–4 (top-left to bottom-right)")
+        return
+    else:
+        _take_screenshot()
+
+
+def _take_screenshot():
     load_dotenv()
 
     no_save = "--no-save" in sys.argv or "-n" in sys.argv
