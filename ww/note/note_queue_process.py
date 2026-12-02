@@ -47,7 +47,11 @@ def _push_if_ahead() -> None:
     )
     if ahead.returncode == 0 and int(ahead.stdout.strip() or 0) > 0:
         print("[info] Local branch is ahead of upstream, pushing...")
-        subprocess.run(["git", "-C", toplevel, "push"], check=True)
+        try:
+            subprocess.run(["git", "-C", toplevel, "push"], check=True)
+        except subprocess.CalledProcessError as e:
+            # Best effort: a failed push must not block note creation.
+            print(f"[warn] Push failed ({e}); continuing")
 
 
 def _git_commit_push(files=None) -> None:
