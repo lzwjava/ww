@@ -80,6 +80,21 @@ def _enqueue(text: str, entry_type: str = "note", **extra) -> Optional[str]:
             )
             return None
 
+    # Early duplicate check against notes already on disk. Content is
+    # whitespace-normalized, so raw input that only differs in line wrapping
+    # or trailing spaces from an existing note is rejected up front instead of
+    # being written and failing the duplicate pre-commit hook later.
+    if entry_type == "note":
+        from ww.note.check_duplicate_notes import find_duplicate_note
+        from ww.note.create_note_utils import get_base_path
+
+        existing = find_duplicate_note(
+            text, notes_dir=os.path.join(get_base_path(), "notes")
+        )
+        if existing is not None:
+            print(f"[skip] Duplicate of existing note: {existing.name}")
+            return None
+
     entry_id = h
     now = datetime.now().isoformat(timespec="seconds")
     entry = {

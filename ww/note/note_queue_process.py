@@ -8,7 +8,7 @@ from ww.content.fix_table import process_tables_in_file
 from ww.note.create_note_from_clipboard import create_note_from_content
 from ww.note.create_note_utils import get_base_path
 from ww.note.create_normal_log import create_normal_log
-from ww.note.note_queue import get_pending, mark_done, mark_failed
+from ww.note.note_queue import clear_done, get_pending, mark_done, mark_failed
 
 PRIVATE_NOTES_DIR = "/Users/lzwjava/projects/jekyll-ai-blog/private-note"
 
@@ -31,6 +31,25 @@ def _check_uncommitted() -> None:
     check_uncommitted_changes()
 
 
+def _push_if_ahead() -> None:
+    """Push when the local branch is ahead of its upstream.
+
+    Handles the case where a previous run committed successfully but the push
+    failed: the working tree is clean, yet the notes never reached GitHub.
+    """
+    import subprocess
+
+    toplevel = _git_toplevel()
+    ahead = subprocess.run(
+        ["git", "-C", toplevel, "rev-list", "--count", "@{u}..HEAD"],
+        capture_output=True,
+        text=True,
+    )
+    if ahead.returncode == 0 and int(ahead.stdout.strip() or 0) > 0:
+        print("[info] Local branch is ahead of upstream, pushing...")
+        subprocess.run(["git", "-C", toplevel, "push"], check=True)
+
+
 def _git_commit_push(files=None) -> None:
     """AI-powered commit + push via gitmessageai."""
     import subprocess
@@ -50,6 +69,61 @@ def _git_commit_push(files=None) -> None:
         else:
             subprocess.run([*git, "add", "-A"], check=True)
         gitmessageai(allow_pull_push=True, directory=directory, files=files)
+    _push_if_ahead()
+
+
+def _dirty_paths(toplevel: str) -> list[str]:
+    """Return repo-relative paths with pending changes (staged or not)."""
+    import subprocess
+
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            toplevel,
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    paths = []
+    for line in result.stdout.splitlines():
+        entry = line[3:].strip()
+        if " -> " in entry:  # renames are reported as "old -> new"
+            entry = entry.split(" -> ", 1)[1]
+        if entry:
+            paths.append(entry)
+    return paths
+
+
+def _recover_uncommitted_notes() -> None:
+    """Commit note files left dirty by a previous failed commit/push.
+
+    Without this, a single pre-commit failure leaves the repo dirty forever:
+    every later `ww note process` aborts with "Uncommitted changes detected".
+    Only note markdown files are recovered; anything else still aborts.
+    """
+    toplevel = _git_toplevel()
+    dirty = _dirty_paths(toplevel)
+    if not dirty:
+        _push_if_ahead()
+        return
+
+    note_paths = [p for p in dirty if p.startswith("notes/") and p.endswith(".md")]
+    if len(note_paths) != len(dirty):
+        print(
+            "[error] Uncommitted changes detected. Please commit or stash your "
+            "changes before running this script."
+        )
+        raise RuntimeError("Uncommitted changes found")
+
+    print(
+        f"[info] Recovering {len(note_paths)} uncommitted note(s) from a previous run..."
+    )
+    _git_commit_push(files=[os.path.join(toplevel, p) for p in note_paths])
 
 
 def _print_note_links(files: list[str], directory: str | None) -> None:
@@ -97,19 +171,32 @@ def _print_note_links(files: list[str], directory: str | None) -> None:
 
 def process_queue(dry_run: bool = False) -> None:
     """Drain all pending queue entries through the full note pipeline."""
-    pending = get_pending()
-    if not pending:
-        print("[ok] Queue is empty, nothing to process")
-        return
+    if dry_run:
+        pending = get_pending()
+        if not pending:
+            print("[ok] Queue is empty, nothing to process")
+            return
+    else:
+        # Pre-flight: recover notes left dirty by a previous failed run and
+        # push commits that never made it upstream.
+        try:
+            _recover_uncommitted_notes()
+        except Exception as e:
+            print(f"[error] Git pre-flight failed: {e}")
+            print(
+                "[error] Fix uncommitted changes first, then run 'ww note process' again"
+            )
+            sys.exit(1)
+
+        pending = get_pending()
+        if not pending:
+            removed = clear_done()
+            if removed:
+                print(f"[ok] Cleaned {removed} processed entry/entries from queue")
+            print("[ok] Queue is empty, nothing to process")
+            return
 
     print(f"[info] Processing {len(pending)} pending note(s)...")
-
-    # Pre-flight: git state
-    try:
-        _check_uncommitted()
-    except RuntimeError:
-        print("[error] Fix uncommitted changes first, then run 'ww note process' again")
-        sys.exit(1)
 
     try:
         _git_pull_rebase()
@@ -197,13 +284,14 @@ def process_queue(dry_run: bool = False) -> None:
         except Exception as e:
             print(f"[error] Git commit/push failed: {e}")
             print(f"  Created files: {created_paths}")
-            print("  Run 'ww note process' again to retry the push")
+            # Keep the processed entries so the next run can retry the commit
+            # instead of losing track of the notes.
+            print("  Queue entries kept; run 'ww note process' again to retry")
+            return
     else:
         print("\n[warn] No notes were created successfully")
 
     # Auto-clean: remove done/failed entries from queue
-    from ww.note.note_queue import clear_done
-
     removed = clear_done()
     if removed:
         print(f"[ok] Cleaned {removed} processed entry/entries from queue")

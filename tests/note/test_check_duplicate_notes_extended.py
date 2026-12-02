@@ -149,3 +149,73 @@ class TestExtractContentWithoutFrontmatterExtended(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWhitespaceNormalizedDuplicates(unittest.TestCase):
+    """Regression: raw queue input vs post-processed note on disk.
+
+    The queue stores LLM output with trailing double-spaces, extra blank lines
+    and "Answer: " spacing; the file on disk has been normalized by the
+    pipeline and pre-commit hooks. Those differences used to shift every
+    character and hide the duplicate until the pre-commit hook failed the
+    commit *after* the note had been written.
+    """
+
+    RAW = (
+        "Question: In Hong Kong, what platforms are similar?\n\n"
+        "Answer: \n\n"
+        + "A long answer paragraph with details. "
+        * 40
+        + "\n\n| Platform | Base |\n|---|---|\n| SleekFlow | Hong Kong |  \n"
+        "\nReferences:  \n- https://example.com/a  \n"
+    )
+
+    PROCESSED = (
+        "Question: In Hong Kong, what platforms are similar?\n\n"
+        "Answer:\n\n"
+        + "A long answer paragraph with details. "
+        * 40
+        + "\n\n| Platform | Base |\n| --- | --- |\n| SleekFlow | Hong Kong |\n"
+        "\nReferences:\n- https://example.com/a\n"
+    )
+
+    def test_whitespace_and_table_padding_ignored(self):
+        self.assertTrue(self.func_call(self.RAW, self.PROCESSED))
+        self.assertTrue(self.func_call(self.RAW, self.RAW))
+
+    @staticmethod
+    def func_call(a, b):
+        from ww.note.check_duplicate_notes import _are_notes_quick_similar
+
+        return _are_notes_quick_similar(a, b)
+
+    def test_genuinely_different_notes_not_duplicates(self):
+        from ww.note.check_duplicate_notes import _are_notes_quick_similar
+
+        other = self.PROCESSED.replace("Hong Kong", "Singapore").replace(
+            "SleekFlow", "DifferentPlatform"
+        )
+        self.assertFalse(_are_notes_quick_similar(other, self.PROCESSED))
+
+    def test_find_duplicate_note_normalizes_whitespace(self):
+        import shutil
+        import tempfile
+
+        from ww.note.check_duplicate_notes import find_duplicate_note
+
+        tmpdir = tempfile.mkdtemp()
+        try:
+            note_path = os.path.join(tmpdir, "2026-12-02-hk-platforms-en.md")
+            with open(note_path, "w", encoding="utf-8") as f:
+                f.write("---\ntitle: HK\n---\n\n" + self.PROCESSED)
+            found = find_duplicate_note(self.RAW, notes_dir=tmpdir)
+            self.assertIsNotNone(found)
+            self.assertEqual(found.name, "2026-12-02-hk-platforms-en.md")
+            # Unrelated content is not flagged.
+            self.assertIsNone(
+                find_duplicate_note(
+                    "Totally different content. " * 30, notes_dir=tmpdir
+                )
+            )
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)

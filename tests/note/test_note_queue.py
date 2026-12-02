@@ -133,6 +133,32 @@ class TestEnqueueClipboard(unittest.TestCase):
             queue = _load_queue()
             self.assertEqual(len(queue), 1)
 
+    def test_note_matching_existing_note_is_not_queued(self):
+        from ww.note.note_queue import enqueue_clipboard, _load_queue
+
+        notes_dir = os.path.join(self.tmpdir, "notes")
+        os.makedirs(notes_dir)
+        body = "Question: What is X?\n\nAnswer:\n\n" + (
+            "This is a sufficiently long answer. " * 20
+        )
+        with open(
+            os.path.join(notes_dir, "2026-01-01-existing-en.md"),
+            "w",
+            encoding="utf-8",
+        ) as f:
+            f.write("---\ntitle: Existing\n---\n\n" + body)
+
+        # Raw clipboard content differs only in whitespace/serialization.
+        raw = body.replace("Answer:\n", "Answer: \n\n") + "  \n"
+        with (
+            self._patch_queue_file(),
+            patch("ww.note.note_queue._get_clipboard", return_value=raw),
+            patch("ww.note.create_note_utils.get_base_path", return_value=self.tmpdir),
+        ):
+            result = enqueue_clipboard()
+            self.assertIsNone(result)
+            self.assertEqual(_load_queue(), [])
+
 
 class TestMarkDoneFailed(unittest.TestCase):
     def setUp(self):
@@ -272,7 +298,7 @@ class TestProcessQueueAutoClean(unittest.TestCase):
         return patch("ww.note.note_queue._queue_file", return_value=self.queue_file)
 
     @patch("ww.note.note_queue_process._git_toplevel", return_value="/repo")
-    @patch("ww.note.note_queue_process._check_uncommitted")
+    @patch("ww.note.note_queue_process._recover_uncommitted_notes")
     @patch("ww.note.note_queue_process._git_pull_rebase")
     @patch("ww.note.note_queue_process._git_commit_push")
     @patch("ww.note.note_queue_process.create_note_from_content")
@@ -285,7 +311,7 @@ class TestProcessQueueAutoClean(unittest.TestCase):
         mock_create,
         mock_push,
         mock_pull,
-        mock_check,
+        mock_recover,
         mock_toplevel,
     ):
         from ww.note.note_queue_process import process_queue
