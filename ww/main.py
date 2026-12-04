@@ -1690,6 +1690,11 @@ def _main_dispatch(raw_args: list):
 
         m()
 
+    elif group == "proxy":
+        from ww.env.proxy import main as m
+
+        m()
+
     elif group == "format":
         from ww.format.format import main as m
 

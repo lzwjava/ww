@@ -181,6 +181,21 @@ Existing paths such as `ww linux disk` and `ww proc kill-port` also work.
 |---------|-------------|
 | `ww env update` | Pick a top Arena model and update `MODEL=` in `.env` |
 
+### Proxy mode
+
+| Command | Description |
+|---------|-------------|
+| `ww proxy status` | Show mode, proxy URL and whether it is listening |
+| `ww proxy auto` | Use the proxy only when it is listening (default) |
+| `ww proxy on` | Always use the proxy (mainland China, Clash running) |
+| `ww proxy off` | Never use a proxy (e.g. Hong Kong) |
+| `ww proxy port 7890` | Set the proxy port and switch to `auto` |
+| `ww proxy url 127.0.0.1:7890` | Set the full proxy URL and switch to `auto` |
+
+The mode is stored as `PROXY_MODE` / `PROXY_URL` in `~/.config/ww/.env`, so one
+config works in both regions: LLM calls, search and child processes (git, curl)
+follow it automatically.
+
 ### FFmpeg
 
 | Command | Description |

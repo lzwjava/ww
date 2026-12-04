@@ -25,23 +25,20 @@ def _check_proxy():
 
 
 def _post_session():
-    """Build a session that only uses a proxy when it is actually listening.
+    """Build a session honoring PROXY_MODE (auto / on / off, see `ww proxy`).
 
     Avoids hard failures when a stale `HTTP_PROXY=http://127.0.0.1:7890` from
     `.env` (or macOS system proxy settings) points at a Clash instance that is
     not running — e.g. after moving to a region where no proxy is needed.
     """
-    from ww.env import drop_dead_proxies, proxy_reachable
+    from ww.env import resolve_proxies
 
-    drop_dead_proxies()
     session = requests.Session()
-    session.trust_env = False  # proxy already resolved above
+    session.trust_env = False  # proxy decided by PROXY_MODE, not the shell
     ca_bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
     if ca_bundle:
         session.verify = ca_bundle
-    _, val = _proxy_env()
-    if val and proxy_reachable(val):
-        session.proxies.update({"http": val, "https": val})
+    session.proxies.update(resolve_proxies())
     return session
 
 

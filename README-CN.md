@@ -255,6 +255,20 @@ ww <命令组> [命令] [选项]
 |------|------|
 | `ww env update` | 选取 Arena 排名靠前的模型并更新 .env 中的 MODEL= |
 
+### 代理模式 (Proxy)
+
+| 命令 | 说明 |
+|------|------|
+| `ww proxy status` | 查看当前模式、代理地址及端口是否在监听 |
+| `ww proxy auto` | 仅当代理端口在监听时才走代理（默认） |
+| `ww proxy on` | 始终走代理（中国大陆，Clash 运行中） |
+| `ww proxy off` | 完全不使用代理（如香港） |
+| `ww proxy port 7890` | 设置代理端口并切换到 auto |
+| `ww proxy url 127.0.0.1:7890` | 设置完整代理地址并切换到 auto |
+
+模式保存在 `~/.config/ww/.env` 的 `PROXY_MODE` / `PROXY_URL` 中，因此同一份配置
+在两地都可用：LLM 调用、搜索以及子进程（git、curl）都会自动遵循。
+
 ### 显示 (Display)
 
 | 命令 | 说明 |

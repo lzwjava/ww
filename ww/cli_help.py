@@ -17,6 +17,7 @@ COMMAND_GROUPS = {
         "ghostty",
         "headphone",
         "pi",
+        "proxy",
         "sync",
     ),
     "Development and cloud": (
@@ -488,6 +489,14 @@ def print_full_help():
     print("")
     print("Projects:")
     print("  ww projects count         Count directories in ~/projects")
+    print("")
+    print("Proxy (network mode):")
+    print("  ww proxy status           Show mode, proxy URL and whether it is up")
+    print("  ww proxy auto             Use the proxy only when it is listening")
+    print("  ww proxy on               Always use the proxy (mainland China)")
+    print("  ww proxy off              Never use a proxy (e.g. Hong Kong)")
+    print("  ww proxy port 7890        Set the proxy port")
+    print("  ww proxy url HOST:PORT    Set the full proxy URL")
     print("  ww projects update [name|@cat...]  Update git repos (default: repos.json)")
     print("")
     print("Qwen (Vision):")
