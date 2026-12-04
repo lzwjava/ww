@@ -1,0 +1,11 @@
+{
+  "name": "cc-note",
+  "owner": { "name": "lzwjava" },
+  "plugins": [
+    {
+      "name": "note",
+      "source": "./plugins/note",
+      "description": "/note: queue an assistant response to the ww note queue for the blog"
+    }
+  ]
+}

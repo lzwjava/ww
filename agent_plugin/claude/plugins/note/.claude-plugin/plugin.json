@@ -1,0 +1,5 @@
+{
+  "name": "note",
+  "version": "0.1.0",
+  "description": "Queue a Claude Code assistant response to ~/.config/ww/note_queue.json (same format as the pi note extension) so `ww note watch` publishes it to the blog."
+}
