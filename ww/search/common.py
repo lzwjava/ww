@@ -8,11 +8,30 @@ import requests
 from bs4 import BeautifulSoup
 from readability import Document
 
-DEFAULT_PROXY = {"http": "http://127.0.0.1:7890", "https": "http://127.0.0.1:7890"}
-PROXY = {
-    "http": os.environ.get("HTTP_PROXY", DEFAULT_PROXY["http"]),
-    "https": os.environ.get("HTTPS_PROXY", DEFAULT_PROXY["https"]),
-}
+DEFAULT_PROXY_URL = "http://127.0.0.1:7890"
+
+
+def _resolve_proxy():
+    """Use the configured proxy only if it is actually listening.
+
+    Keeps scraping working both in mainland China (Clash on 7890) and in
+    regions where no proxy is needed (direct connection).
+    """
+    from ww.env import proxy_reachable
+
+    url = (
+        os.environ.get("HTTPS_PROXY")
+        or os.environ.get("https_proxy")
+        or os.environ.get("HTTP_PROXY")
+        or os.environ.get("http_proxy")
+        or DEFAULT_PROXY_URL
+    )
+    if not proxy_reachable(url):
+        return {}
+    return {"http": url, "https": url}
+
+
+PROXY = _resolve_proxy()
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

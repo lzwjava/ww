@@ -4,24 +4,58 @@ import os
 import requests
 
 
-def _check_proxy():
-    for var in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
+def _proxy_env():
+    """Return the configured proxy URL from the environment, if any."""
+    for var in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"):
         val = os.environ.get(var, "")
         if val:
-            try:
-                from urllib.parse import urlparse
+            return var, val
+    return None, ""
 
-                parsed = urlparse(val)
-                host = parsed.hostname
-                port = parsed.port or (443 if parsed.scheme == "https" else 80)
-                import socket
 
-                sock = socket.create_connection((host, port), timeout=3)
-                sock.close()
-                return f"{var}={val} (port {port} reachable)"
-            except Exception as e:
-                return f"{var}={val} (UNREACHABLE: {e})"
-    return "No proxy configured"
+def _check_proxy():
+    from ww.env import proxy_reachable
+
+    var, val = _proxy_env()
+    if not val:
+        return "No proxy configured"
+    if proxy_reachable(val):
+        return f"{var}={val} (reachable)"
+    return f"{var}={val} (UNREACHABLE)"
+
+
+def _post_session():
+    """Build a session that only uses a proxy when it is actually listening.
+
+    Avoids hard failures when a stale `HTTP_PROXY=http://127.0.0.1:7890` from
+    `.env` (or macOS system proxy settings) points at a Clash instance that is
+    not running — e.g. after moving to a region where no proxy is needed.
+    """
+    from ww.env import drop_dead_proxies, proxy_reachable
+
+    drop_dead_proxies()
+    session = requests.Session()
+    session.trust_env = False  # proxy already resolved above
+    ca_bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
+    if ca_bundle:
+        session.verify = ca_bundle
+    _, val = _proxy_env()
+    if val and proxy_reachable(val):
+        session.proxies.update({"http": val, "https": val})
+    return session
+
+
+def _post(url, **kwargs):
+    """POST with a reachable proxy, falling back to a direct connection."""
+    session = _post_session()
+    try:
+        return session.post(url, **kwargs)
+    except (requests.exceptions.ProxyError, requests.exceptions.ConnectionError):
+        if not session.proxies:
+            raise
+        # Proxy died between the reachability check and the request: go direct.
+        session.proxies.clear()
+        return session.post(url, **kwargs)
 
 
 def call_openrouter_api_with_messages(
@@ -50,7 +84,7 @@ def call_openrouter_api_with_messages(
         print(f"Request URL: {url}")
         print(f"Request Data: {data}")
 
-    response = requests.post(url, headers=headers, json=data, timeout=(5, 30))
+    response = _post(url, headers=headers, json=data, timeout=(5, 30))
     if debug:
         print(f"Response Status: {response.status_code}")
         print(f"Response: {response.text}")
@@ -141,7 +175,7 @@ def stream_openrouter_api_with_messages(
         print(f"Request URL: {url}")
         print(f"Request Data: {data}")
 
-    response = requests.post(url, headers=headers, json=data, stream=True, timeout=30)
+    response = _post(url, headers=headers, json=data, stream=True, timeout=30)
     if not response.ok:
         raise Exception(f"Error: {response.status_code} - {response.text}")
 
