@@ -93,6 +93,9 @@ exclude = [
 extend-exclude = ["ww/ml"]
 
 [tool.ruff.lint]
+# Pin the rule set explicitly: newer ruff releases keep expanding the default
+# selection, which would otherwise turn CI red on untouched code.
+select = ["E4", "E7", "E9", "F"]
 ignore = [
     "E731",  # lambda assignments — used intentionally as prompt builders
     "E722",  # bare except — intentional in network/system code

@@ -25,7 +25,9 @@ jobs:
       - uses: astral-sh/setup-uv@v4
       - run: uv python install 3.13.2
       - run: uv sync
-      - run: uv pip install ruff
+      # Pin ruff to the version used by .pre-commit-config.yaml so lint/format
+      # results are reproducible instead of drifting with each release.
+      - run: uv pip install ruff==0.9.10
       - name: Ruff check
         run: uv run ruff check ww/
       - name: Ruff format check
