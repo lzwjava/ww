@@ -300,7 +300,13 @@ def _collect_diagnostics() -> str:
         parts.append("Temperatures:\n" + "\n".join(temps[:15]))
 
     # GPU
-    gpu = _run(["nvidia-smi", "--query-gpu=index,name,fan.speed,temperature.gpu,pstate,power.draw", "--format=csv,noheader"])
+    gpu = _run(
+        [
+            "nvidia-smi",
+            "--query-gpu=index,name,fan.speed,temperature.gpu,pstate,power.draw",
+            "--format=csv,noheader",
+        ]
+    )
     parts.append("GPU:\n" + gpu)
 
     # Fan controllers
@@ -312,7 +318,9 @@ def _collect_diagnostics() -> str:
 
     # Spinning disks
     lsblk = _run(["lsblk", "-n", "-o", "NAME,ROTA,MODEL"])
-    spinning = [l for l in lsblk.split("\n") if " 1 " in l or l.endswith(" 1")]
+    spinning = [
+        line for line in lsblk.split("\n") if " 1 " in line or line.endswith(" 1")
+    ]
     parts.append("HDDs:\n" + ("\n".join(spinning) if spinning else "none"))
 
     # Load

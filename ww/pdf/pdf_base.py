@@ -20,11 +20,11 @@ def _find_cjk_font():
         windir = os.environ.get("WINDIR", r"C:\Windows")
         fonts = os.path.join(windir, "Fonts")
         candidates = [
-            os.path.join(fonts, "msyh.ttc"),      # Microsoft YaHei
+            os.path.join(fonts, "msyh.ttc"),  # Microsoft YaHei
             os.path.join(fonts, "msyh.ttf"),
-            os.path.join(fonts, "simhei.ttf"),    # SimHei
-            os.path.join(fonts, "simsun.ttc"),    # SimSun
-            os.path.join(fonts, "Deng.ttf"),      # DengXian
+            os.path.join(fonts, "simhei.ttf"),  # SimHei
+            os.path.join(fonts, "simsun.ttc"),  # SimSun
+            os.path.join(fonts, "Deng.ttf"),  # DengXian
         ]
     elif platform.system() == "Darwin":
         candidates = [

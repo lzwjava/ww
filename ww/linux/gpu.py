@@ -49,12 +49,14 @@ def detect_gpus():
             name_line = run_command(f"lspci -s {pci_id} 2>/dev/null | head -1")
             if name_line:
                 name = name_line.split(":", 2)[-1].strip()
-        gpus.append({
-            "card": os.path.basename(card),
-            "pci_id": pci_id,
-            "driver": driver,
-            "name": name,
-        })
+        gpus.append(
+            {
+                "card": os.path.basename(card),
+                "pci_id": pci_id,
+                "driver": driver,
+                "name": name,
+            }
+        )
     return gpus
 
 
@@ -175,7 +177,9 @@ def get_cuda_info():
         cudnn_patch = run_command(
             "cat /usr/include/cudnn_version.h 2>/dev/null | grep -w CUDNN_PATCHLEVEL | awk '{print $3}' | tr -d ';'"
         )
-        cuda_versions.append(f"cuDNN: {cudnn_major}.{cudnn_minor or '0'}.{cudnn_patch or '0'}")
+        cuda_versions.append(
+            f"cuDNN: {cudnn_major}.{cudnn_minor or '0'}.{cudnn_patch or '0'}"
+        )
     if cuda_versions:
         return "\n".join(cuda_versions)
     return None
@@ -273,17 +277,25 @@ def run():
     if tool_available("nvtop"):
         print("  nvtop: installed (run `nvtop` for live monitoring)")
     else:
-        print("  nvtop: not installed — `sudo apt install nvtop` for live GPU monitoring")
+        print(
+            "  nvtop: not installed — `sudo apt install nvtop` for live GPU monitoring"
+        )
     if any(g["driver"] == "amdgpu" for g in gpus):
         if tool_available("radeontop"):
             print("  radeontop: installed")
         else:
-            print("  radeontop: not installed — `sudo apt install radeontop` for AMD live monitoring")
+            print(
+                "  radeontop: not installed — `sudo apt install radeontop` for AMD live monitoring"
+            )
     if any(g["driver"] == "i915" for g in gpus):
         if tool_available("intel_gpu_top"):
             print("  intel_gpu_top: installed")
         else:
-            print("  intel_gpu_top: not installed — `sudo apt install intel-gpu-tools` for Intel live monitoring")
+            print(
+                "  intel_gpu_top: not installed — `sudo apt install intel-gpu-tools` for Intel live monitoring"
+            )
     if any(g["driver"] == "nouveau" for g in gpus):
-        print("  GALLIUM_HUD: set env GALLIUM_HUD=GPU-load+VRAM-usage to see overlay in Mesa apps")
+        print(
+            "  GALLIUM_HUD: set env GALLIUM_HUD=GPU-load+VRAM-usage to see overlay in Mesa apps"
+        )
     print()

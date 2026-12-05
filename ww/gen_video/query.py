@@ -62,8 +62,7 @@ def main():
         server_url = os.getenv("GEN_VIDEO_SERVER_URL", "")
     if not server_url:
         print(
-            "Error: GEN_VIDEO_SERVER_URL not set. "
-            "Set it in .env or pass --server URL."
+            "Error: GEN_VIDEO_SERVER_URL not set. Set it in .env or pass --server URL."
         )
         sys.exit(1)
 

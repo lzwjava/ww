@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 from google.cloud import storage
-from google.cloud.speech_v2 import SpeechClient
-from google.cloud.speech_v2.types import cloud_speech
+from google.cloud.speech_v2 import SpeechClient  # type: ignore
+from google.cloud.speech_v2.types import cloud_speech  # type: ignore
 
 PROJECT_ID = "graphite-ally-445108-k3"
 BUCKET_NAME = "test2x"

@@ -42,14 +42,17 @@ def detect_face(src_path):
 
     Picks the largest detected face box (most likely the subject).
     """
-    from Foundation import NSURL
-    from Quartz import (
+    from Foundation import NSURL  # type: ignore
+    from Quartz import (  # type: ignore
         CGImageSourceCreateWithURL,
         CGImageSourceCreateImageAtIndex,
         CGImageGetWidth,
         CGImageGetHeight,
     )
-    from Vision import VNDetectFaceRectanglesRequest, VNImageRequestHandler
+    from Vision import (  # type: ignore
+        VNDetectFaceRectanglesRequest,
+        VNImageRequestHandler,
+    )
 
     url = NSURL.fileURLWithPath_(src_path)
     handler = VNImageRequestHandler.alloc().initWithURL_options_(url, None)

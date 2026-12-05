@@ -50,7 +50,7 @@ def prepare_dataset(texts, tokenizer):
 def train_model(dataset, tokenizer):
     training_args = TrainingArguments(
         output_dir=OUTPUT_DIR,
-        overwrite_output_dir=True,
+        overwrite_output_dir=True,  # type: ignore
         num_train_epochs=EPOCHS,
         per_device_train_batch_size=BATCH_SIZE,
         save_steps=10_000,

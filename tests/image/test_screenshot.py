@@ -21,11 +21,25 @@ def setUpModule():
         raise unittest.SkipTest("Missing optional dependency: pyobjc (macOS only)")
 
 
+def _fake_quartz():
+    """Build a stand-in Quartz module for injection into ``sys.modules``.
+
+    ``ww.image.screenshot`` imports Quartz lazily inside ``capture_screenshot``,
+    so the import resolves from ``sys.modules`` at call time.
+    """
+    mock_quartz = MagicMock()
+    mock_quartz.kCGWindowOwnerName = "kCGWindowOwnerName"
+    mock_quartz.kCGWindowName = "kCGWindowName"
+    mock_quartz.kCGWindowListOptionOnScreenOnly = 1
+    mock_quartz.kCGNullWindowID = 0
+    return mock_quartz
+
+
 @unittest.skipUnless(_HAS_DEPS, "Missing optional dependency: pyobjc (macOS only)")
 class TestCaptureScreenshot(unittest.TestCase):
     @patch("ww.image.screenshot.ImageGrab")
-    @patch("ww.image.screenshot.Quartz")
-    def test_returns_none_when_no_safari_window(self, mock_quartz, mock_imggrab):
+    def test_returns_none_when_no_safari_window(self, mock_imggrab):
+        mock_quartz = _fake_quartz()
         mock_quartz.CGWindowListCopyWindowInfo.return_value = [
             {mock_quartz.kCGWindowOwnerName: "Chrome"}
         ]
@@ -33,7 +47,8 @@ class TestCaptureScreenshot(unittest.TestCase):
 
         tmpdir = tempfile.mkdtemp()
         try:
-            result = capture_screenshot(tmpdir)
+            with patch.dict(sys.modules, {"Quartz": mock_quartz}):
+                result = capture_screenshot(tmpdir)
             self.assertIsNone(result)
         finally:
             import shutil
@@ -41,13 +56,8 @@ class TestCaptureScreenshot(unittest.TestCase):
             shutil.rmtree(tmpdir)
 
     @patch("ww.image.screenshot.ImageGrab")
-    @patch("ww.image.screenshot.Quartz")
-    def test_saves_screenshot_when_safari_found(self, mock_quartz, mock_imggrab):
-        mock_quartz.kCGWindowOwnerName = "kCGWindowOwnerName"
-        mock_quartz.kCGWindowName = "kCGWindowName"
-        mock_quartz.kCGWindowListOptionOnScreenOnly = 1
-        mock_quartz.kCGNullWindowID = 0
-
+    def test_saves_screenshot_when_safari_found(self, mock_imggrab):
+        mock_quartz = _fake_quartz()
         mock_window = {
             "kCGWindowOwnerName": "Safari",
             "kCGWindowName": "Test Page",
@@ -63,7 +73,8 @@ class TestCaptureScreenshot(unittest.TestCase):
 
         tmpdir = tempfile.mkdtemp()
         try:
-            result = capture_screenshot(tmpdir)
+            with patch.dict(sys.modules, {"Quartz": mock_quartz}):
+                result = capture_screenshot(tmpdir)
             self.assertIsNotNone(result)
             self.assertTrue(result.endswith(".png"))
             mock_img.save.assert_called_once()
@@ -73,15 +84,16 @@ class TestCaptureScreenshot(unittest.TestCase):
             shutil.rmtree(tmpdir)
 
     @patch("ww.image.screenshot.ImageGrab")
-    @patch("ww.image.screenshot.Quartz")
-    def test_creates_directory(self, mock_quartz, mock_imggrab):
+    def test_creates_directory(self, mock_imggrab):
+        mock_quartz = _fake_quartz()
         mock_quartz.CGWindowListCopyWindowInfo.return_value = []
         from ww.image.screenshot import capture_screenshot
 
         tmpdir = tempfile.mkdtemp()
         subdir = os.path.join(tmpdir, "new_dir")
         try:
-            capture_screenshot(subdir)
+            with patch.dict(sys.modules, {"Quartz": mock_quartz}):
+                capture_screenshot(subdir)
             self.assertTrue(os.path.isdir(subdir))
         finally:
             import shutil

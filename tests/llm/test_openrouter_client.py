@@ -7,7 +7,7 @@ os.environ.setdefault("OPENROUTER_API_KEY", "test-fake-key")
 
 
 class TestCallOpenrouterApiWithMessages(unittest.TestCase):
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_returns_content_on_success(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -32,7 +32,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
             )
         self.assertIn("unknown-xyz", str(ctx.exception))
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_raises_on_non_200_response(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -45,7 +45,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
                 messages, model="mistral"
             )
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_omits_max_tokens_when_not_specified(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -59,7 +59,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
         _, kwargs = mock_post.call_args
         self.assertNotIn("max_tokens", kwargs["json"])
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_respects_custom_max_tokens(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -75,7 +75,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
         _, kwargs = mock_post.call_args
         self.assertEqual(kwargs["json"]["max_tokens"], 1234)
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_call_openrouter_api_wraps_with_messages(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -90,7 +90,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
         self.assertEqual(kwargs["json"]["messages"][0]["role"], "user")
         self.assertEqual(kwargs["json"]["messages"][0]["content"], "test prompt")
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_raises_on_empty_content(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -106,7 +106,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
             )
         self.assertIn("empty content", str(ctx.exception))
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_raises_on_none_content(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -146,7 +146,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
         from ww.llm import openrouter_client
 
         with patch.dict(os.environ, {"MODEL": "env-model"}, clear=False):
-            with patch("ww.llm.openrouter_client.requests.post") as mock_post:
+            with patch("ww.llm.openrouter_client._post") as mock_post:
                 mock_post.return_value = MagicMock(
                     status_code=200,
                     ok=True,
@@ -157,7 +157,7 @@ class TestCallOpenrouterApiWithMessages(unittest.TestCase):
                 _, kwargs = mock_post.call_args
                 self.assertEqual(kwargs["json"]["model"], "env-model")
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_debug_prints(self, mock_post):
         from ww.llm import openrouter_client
         import io
@@ -256,7 +256,7 @@ class TestExtractDeltaText(unittest.TestCase):
 
 
 class TestStreamOpenrouterApi(unittest.TestCase):
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_stream_yields_text(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -277,7 +277,7 @@ class TestStreamOpenrouterApi(unittest.TestCase):
         )
         self.assertEqual(result, ["Hello", " World"])
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_stream_skips_empty_and_non_data(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -299,7 +299,7 @@ class TestStreamOpenrouterApi(unittest.TestCase):
         )
         self.assertEqual(result, ["ok"])
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_stream_raises_on_error(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -326,7 +326,7 @@ class TestStreamOpenrouterApi(unittest.TestCase):
                     )
                 )
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_stream_wraps_prompt(self, mock_post):
         from ww.llm import openrouter_client
 
@@ -341,7 +341,7 @@ class TestStreamOpenrouterApi(unittest.TestCase):
         self.assertEqual(kwargs["json"]["messages"][0]["content"], "test prompt")
         self.assertEqual(result, [])
 
-    @patch("ww.llm.openrouter_client.requests.post")
+    @patch("ww.llm.openrouter_client._post")
     def test_stream_includes_max_tokens(self, mock_post):
         from ww.llm import openrouter_client
 

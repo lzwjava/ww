@@ -153,7 +153,8 @@ class TestGenerateTitleFromContent(unittest.TestCase):
         from ww.note.screenshot_log import _generate_title_from_content
 
         result = _generate_title_from_content("content")
-        self.assertEqual(result, "screenshot-note")
+        # The deterministic fallback is derived from the leading content words.
+        self.assertEqual(result, "content")
 
     @patch("ww.note.screenshot_log.call_openrouter_api", return_value='"Quoted Title"')
     def test_strips_quotes(self, mock_api):

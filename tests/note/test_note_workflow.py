@@ -47,20 +47,27 @@ class TestCheckUncommittedChanges(unittest.TestCase):
 
 
 class TestGitPullRebase(unittest.TestCase):
+    @patch("ww.note.note_workflow.git_operation_in_progress", return_value=None)
+    @patch("ww.note.note_workflow.abort_git_operation")
     @patch("subprocess.run")
     @patch("ww.note.note_workflow._git_toplevel", return_value="/repo")
-    def test_calls_git_pull_rebase(self, mock_toplevel, mock_run):
+    def test_calls_git_pull_rebase(
+        self, mock_toplevel, mock_run, mock_abort, mock_in_progress
+    ):
         from ww.note.note_workflow import git_pull_rebase
 
         mock_run.side_effect = [
             MagicMock(returncode=0),  # fetch
             MagicMock(returncode=0, stdout="3\n"),  # rev-list: behind 3
-            MagicMock(returncode=0),  # pull --rebase
+            MagicMock(returncode=0),  # fetch (before rebase)
+            MagicMock(returncode=0),  # rebase @{u}
         ]
         git_pull_rebase()
-        pull_call = mock_run.call_args_list[2][0][0]
-        self.assertIn("pull", pull_call)
-        self.assertIn("--rebase", pull_call)
+        commands = [c[0][0] for c in mock_run.call_args_list]
+        self.assertTrue(any("fetch" in cmd for cmd in commands))
+        rebase_calls = [cmd for cmd in commands if "rebase" in cmd]
+        self.assertTrue(rebase_calls)
+        self.assertIn("@{u}", rebase_calls[0])
 
     @patch("subprocess.run", side_effect=Exception("fail"))
     @patch("ww.note.note_workflow._git_toplevel", return_value="/repo")

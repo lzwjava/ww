@@ -179,7 +179,9 @@ def run_benchmark():
             iters = max(10, 500 // (n // 1024))
 
             def fp8_mm():
-                return torch._scaled_mm(a, b, scale_a=scale_a, scale_b=scale_b)
+                return torch._scaled_mm(  # type: ignore[reportPrivateImportUsage]
+                    a, b, scale_a=scale_a, scale_b=scale_b
+                )
 
             avg = bench(f"{n}x{n}", fp8_mm, warmup=5, iters=iters)
             t = tflops_val(2 * n**3, avg)

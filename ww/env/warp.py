@@ -154,7 +154,9 @@ def main():
                 sys.exit(0)
             pkg_path = _find_package(pkg_format)
             if not pkg_path:
-                print(f"Still not found. You can install the downloaded {ext} manually:")
+                print(
+                    f"Still not found. You can install the downloaded {ext} manually:"
+                )
                 if pkg_format == "deb":
                     print("  sudo dpkg -i ~/Downloads/warp-terminal-*.deb")
                     print("  sudo apt-get install -f -y   # fix dependencies")

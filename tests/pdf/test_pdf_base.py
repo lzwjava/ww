@@ -150,9 +150,10 @@ class TestTextToPdfFromMarkdownDryRun(unittest.TestCase):
 
 
 class TestTextToPdfFromMarkdown(unittest.TestCase):
+    @patch("ww.pdf.pdf_base.shutil.which", return_value="/usr/bin/pandoc")
     @patch("os.path.exists", return_value=True)
     @patch("subprocess.run")
-    def test_calls_pandoc_with_xelatex(self, mock_run, mock_exists):
+    def test_calls_pandoc_with_xelatex(self, mock_run, mock_exists, mock_which):
         from ww.pdf.pdf_base import text_to_pdf_from_markdown
 
         mock_run.return_value = MagicMock(returncode=0)
@@ -163,9 +164,10 @@ class TestTextToPdfFromMarkdown(unittest.TestCase):
         self.assertIn("--pdf-engine", cmd)
         self.assertIn("xelatex", cmd)
 
+    @patch("ww.pdf.pdf_base.shutil.which", return_value="/usr/bin/pandoc")
     @patch("os.path.exists", return_value=True)
     @patch("subprocess.run")
-    def test_returns_false_on_pandoc_error(self, mock_run, mock_exists):
+    def test_returns_false_on_pandoc_error(self, mock_run, mock_exists, mock_which):
         from ww.pdf.pdf_base import text_to_pdf_from_markdown
 
         mock_run.return_value = MagicMock(returncode=1, stderr="error")
@@ -178,9 +180,10 @@ class TestTextToPdfFromMarkdown(unittest.TestCase):
         with self.assertRaises(Exception):
             text_to_pdf_from_markdown("/nonexistent/input.md", "/tmp/output.pdf")
 
+    @patch("ww.pdf.pdf_base.shutil.which", return_value="/usr/bin/pandoc")
     @patch("os.path.exists", return_value=True)
     @patch("subprocess.run")
-    def test_includes_toc_flags(self, mock_run, mock_exists):
+    def test_includes_toc_flags(self, mock_run, mock_exists, mock_which):
         from ww.pdf.pdf_base import text_to_pdf_from_markdown
 
         mock_run.return_value = MagicMock(returncode=0)
@@ -196,9 +199,10 @@ class TestTextToPdfFromMarkdown(unittest.TestCase):
         self.assertIn("--toc", cmd)
         self.assertIn("--toc-depth", cmd)
 
+    @patch("ww.pdf.pdf_base.shutil.which", return_value="/usr/bin/pandoc")
     @patch("os.path.exists", return_value=True)
     @patch("subprocess.run")
-    def test_extra_pandoc_args_appended(self, mock_run, mock_exists):
+    def test_extra_pandoc_args_appended(self, mock_run, mock_exists, mock_which):
         from ww.pdf.pdf_base import text_to_pdf_from_markdown
 
         mock_run.return_value = MagicMock(returncode=0)
@@ -214,7 +218,10 @@ class TestTextToPdfFromMarkdown(unittest.TestCase):
     def test_extra_pandoc_args_type_check(self):
         from ww.pdf.pdf_base import text_to_pdf_from_markdown
 
-        with patch("os.path.exists", return_value=True):
+        with (
+            patch("os.path.exists", return_value=True),
+            patch("ww.pdf.pdf_base.shutil.which", return_value="/usr/bin/pandoc"),
+        ):
             with self.assertRaises(TypeError):
                 text_to_pdf_from_markdown(
                     "/tmp/input.md",

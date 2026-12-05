@@ -17,7 +17,7 @@ os.environ["OPENAI_API_BASE"] = "https://openrouter.ai/api/v1"
 llm = ChatOpenAI(
     model="gpt-4",
     temperature=0.7,
-    openai_api_key=os.getenv("OPENAI_API_KEY"),
+    openai_api_key=os.getenv("OPENAI_API_KEY"),  # type: ignore
     base_url=os.getenv("OPENAI_API_BASE"),
     default_headers={"HTTP-Referer": "https://github.com/anthropics/claude-code"},
 )

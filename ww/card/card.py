@@ -354,7 +354,14 @@ def _word_wrap(text, max_w, width_fn):
 
 
 def render_card(
-    avatar, data, intro, out_path, lang="en", scale=2, theme="dark", qr_path=None
+    avatar,
+    data,
+    intro,
+    out_path,
+    lang="en",
+    scale: float = 2,
+    theme="dark",
+    qr_path=None,
 ):
     zh = lang == "zh"
     s = float(scale)

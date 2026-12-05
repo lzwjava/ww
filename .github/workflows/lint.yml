@@ -61,5 +61,10 @@ jobs:
       - run: uv python install 3.13.2
       - run: uv sync
       - run: uv pip install pip-audit
+      # Advisory-only: most findings come from heavy transitive ML deps (torch via
+      # whisperx, transformers) whose fixes require major-version jumps that the
+      # CLI cannot take yet. Keep publishing the report without blocking CI; when
+      # an actionable direct-dependency CVE appears, bump it in pyproject.toml.
       - name: Dependency audit
+        continue-on-error: true
         run: uv run pip-audit
