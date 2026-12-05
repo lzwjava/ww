@@ -32,26 +32,10 @@ def _check_uncommitted() -> None:
 
 
 def _push_if_ahead() -> None:
-    """Push when the local branch is ahead of its upstream.
+    """Push when the local branch is ahead of its upstream."""
+    from ww.note.note_workflow import push_if_ahead
 
-    Handles the case where a previous run committed successfully but the push
-    failed: the working tree is clean, yet the notes never reached GitHub.
-    """
-    import subprocess
-
-    toplevel = _git_toplevel()
-    ahead = subprocess.run(
-        ["git", "-C", toplevel, "rev-list", "--count", "@{u}..HEAD"],
-        capture_output=True,
-        text=True,
-    )
-    if ahead.returncode == 0 and int(ahead.stdout.strip() or 0) > 0:
-        print("[info] Local branch is ahead of upstream, pushing...")
-        try:
-            subprocess.run(["git", "-C", toplevel, "push"], check=True)
-        except subprocess.CalledProcessError as e:
-            # Best effort: a failed push must not block note creation.
-            print(f"[warn] Push failed ({e}); continuing")
+    push_if_ahead(_git_toplevel())
 
 
 def _git_commit_push(files=None) -> None:
@@ -59,20 +43,36 @@ def _git_commit_push(files=None) -> None:
     import subprocess
 
     from ww.github.gitmessageai import gitmessageai
+    from ww.note.note_workflow import GitStateError
+    from ww.note.note_workflow import abort_git_operation
+    from ww.note.note_workflow import git_operation_in_progress
 
     base = get_base_path()
     directory = None if base == "." else base
     git = ["git", "-C", directory] if directory else ["git"]
+    # Commit only: pushing is done by _push_if_ahead(), which knows how to
+    # rebase over upstream changes and resolve note conflicts safely.
     try:
-        gitmessageai(allow_pull_push=True, directory=directory, files=files)
+        gitmessageai(push=False, directory=directory, files=files)
     except subprocess.CalledProcessError:
+        toplevel = _git_toplevel()
+        operation = git_operation_in_progress(toplevel)
+        if operation:
+            # Retrying now would commit on a detached HEAD inside the rebase
+            # and corrupt the branch; abort first and report clearly.
+            abort_git_operation(toplevel)
+            raise GitStateError(
+                f"Commit/push hit a conflict during '{operation}'; aborted it and "
+                "restored the branch. Resolve the conflict, then run "
+                "'ww note process' again."
+            ) from None
         # Pre-commit hooks may have modified files (e.g. end-of-file-fixer).
         # Re-stage them so the index matches the working tree, then retry once.
         if files:
             subprocess.run([*git, "add", *files], check=True)
         else:
             subprocess.run([*git, "add", "-A"], check=True)
-        gitmessageai(allow_pull_push=True, directory=directory, files=files)
+        gitmessageai(push=False, directory=directory, files=files)
     _push_if_ahead()
 
 
@@ -110,7 +110,17 @@ def _recover_uncommitted_notes() -> None:
     every later `ww note process` aborts with "Uncommitted changes detected".
     Only note markdown files are recovered; anything else still aborts.
     """
+    from ww.note.note_workflow import abort_git_operation
+
     toplevel = _git_toplevel()
+    # A previous run may have died mid-rebase, leaving a detached HEAD with
+    # conflict markers. Abort it so the branch is usable again.
+    recovered = abort_git_operation(toplevel)
+    if recovered:
+        print(
+            f"[warn] Recovered from an unfinished '{recovered}' left by a previous run"
+        )
+
     dirty = _dirty_paths(toplevel)
     if not dirty:
         _push_if_ahead()

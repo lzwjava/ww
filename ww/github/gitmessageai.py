@@ -65,7 +65,19 @@ def _push_with_fallback(git, allow_pull_push):
     except subprocess.CalledProcessError as e:
         if allow_pull_push:
             print("Push failed, attempting pull and push...")
-            subprocess.run([*git, "pull", "--rebase"], check=True)
+            try:
+                subprocess.run([*git, "pull", "--rebase"], check=True)
+            except subprocess.CalledProcessError:
+                # Never leave a half-finished rebase behind: a single conflict
+                # would otherwise persist as a detached HEAD with conflict
+                # markers, breaking every later command. Restore the branch and
+                # let the caller report the conflict.
+                subprocess.run([*git, "rebase", "--abort"], check=False)
+                print(
+                    "Pull --rebase failed (conflicts); aborted the rebase. "
+                    "Resolve the conflict and push again."
+                )
+                raise
             subprocess.run([*git, "push"], check=True)
         else:
             print("Push failed.")
