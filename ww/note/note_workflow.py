@@ -9,11 +9,9 @@ from typing import Optional
 
 from ww.github.gitmessageai import gitmessageai
 from ww.note.create_note_from_clipboard import create_note
-from ww.note.create_note_utils import get_base_path
+from ww.note.create_note_utils import get_base_path, get_private_notes_dir
 from ww.content.fix_mathjax import fix_mathjax_in_file
 from ww.content.fix_table import process_tables_in_file
-
-PRIVATE_NOTES_DIR = "/Users/lzwjava/projects/jekyll-ai-blog/private-note"
 
 
 NOTE_PATH_PREFIX = "notes/"
@@ -390,9 +388,11 @@ def main():
         from ww.note.create_note_from_clipboard import create_note_from_content
         from ww.note.create_note_utils import get_clipboard_content
 
-        print(f"[info] Private note — saving to {PRIVATE_NOTES_DIR}")
+        print(f"[info] Private note — saving to {get_private_notes_dir()}")
         content = get_clipboard_content()
-        created_path = create_note_from_content(content, directory=PRIVATE_NOTES_DIR)
+        created_path = create_note_from_content(
+            content, directory=get_private_notes_dir()
+        )
         print(f"[info] Private note created at {created_path}")
         return
 

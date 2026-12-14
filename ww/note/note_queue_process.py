@@ -6,11 +6,9 @@ import sys
 from ww.content.fix_mathjax import fix_mathjax_in_file
 from ww.content.fix_table import process_tables_in_file
 from ww.note.create_note_from_clipboard import create_note_from_content
-from ww.note.create_note_utils import get_base_path
+from ww.note.create_note_utils import get_base_path, get_private_notes_dir
 from ww.note.create_normal_log import create_normal_log
 from ww.note.note_queue import clear_done, get_pending, mark_done, mark_failed
-
-PRIVATE_NOTES_DIR = "/Users/lzwjava/projects/jekyll-ai-blog/private-note"
 
 
 def _git_toplevel() -> str:
@@ -248,7 +246,7 @@ def process_queue(dry_run: bool = False) -> None:
                 print(f"  [ok] Created: {file_path}")
             elif entry.get("private"):
                 file_path = create_note_from_content(
-                    content, directory=PRIVATE_NOTES_DIR, date=None
+                    content, directory=get_private_notes_dir(), date=None
                 )
                 print(f"  [ok] Created (private): {file_path}")
             else:

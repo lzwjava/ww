@@ -13,6 +13,14 @@ def get_base_path():
     return os.path.expanduser(base)
 
 
+def get_private_notes_dir():
+    """Directory for `--private` notes, derived from BASE_PATH.
+
+    Kept portable: a hardcoded absolute path breaks on any other machine or OS.
+    """
+    return os.path.join(get_base_path(), "private-note")
+
+
 def get_first_n_words(text, n=500):
     words = text.split()
     return " ".join(words[:n])
